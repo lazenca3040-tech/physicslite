@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+bridge_knn.json -text
+data/*.csv text eol=lf
+data/*.json text eol=lf
+*.sqlite3 binary
+*.png binary

@@ -1,0 +1,78 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PhysicsLite Structural · 空間結構分析</title>
+<link rel="stylesheet" href="/frame.css">
+<script defer src="/frame.js"></script></head>
+<body>
+<header><svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="#65dfcf" stroke-width="1.9"><path d="M3 24 12 5l17 19H3l18-9M12 5l2 19M3 24l10-11 16 11"/></svg><strong>PhysicsLite <em>Structural</em></strong><small>0.1.0-rc.2</small>
+<label class="chooser">算例<select id="example" aria-label="載入算例">
+<option value="bridge">淡江大橋 · 梁索示範</option>
+<optgroup label="跨領域比較 · A／B" id="fieldCases"></optgroup>
+<optgroup label="基礎與解析解">
+<option value="cantilever">01　懸臂梁</option>
+<option value="axial">02　斜向受力桿</option>
+<option value="simply_supported">03　均布載重簡支梁</option>
+<option value="space_truss">04　空間桁架</option>
+</optgroup>
+<option value="custom" disabled>自訂模型</option>
+</select></label>
+<div class="sp"></div><button id="load">開啟 JSON</button><input type="file" accept=".json" id="file" hidden><button id="save">儲存模型</button><button id="dxf" title="以公尺匯出構件中心線">DXF</button></header>
+<main><aside><div class="tabs"><button id="ai" class="on">橋梁參數</button><button id="man">手動建模</button></div>
+<div class="body">
+<section id="auto">
+<h1>淡江大橋</h1><div class="mut">P120 至 P140　·　雙索面等效模型</div>
+<svg class="dim" viewBox="0 0 270 96" aria-label="八里側450公尺，淡水側175公尺">
+<g stroke="#91a5b0" stroke-width="1" fill="none"><path d="M10 55v21M189 55v21M258 55v21M10 69h248"/><path d="m10 66 4 3-4 3m248-6-4 3 4 3M189 66l-4 3 4 3"/></g>
+<g stroke="#298e89" stroke-width="1" fill="none"><path d="M10 53 189 5l69 48M32 53l157-43 59 43M54 53l135-38 49 38M76 53l113-33 39 33M98 53l91-28 29 28M120 53l69-23 19 23M142 53l47-18 9 18M164 53l25-13"/></g><path d="M10 60v-7h248v7M189 5v55" stroke="#1c4258" stroke-width="3" fill="none"/>
+<g fill="#1c4258" font-size="11"><text x="81" y="65">450 m</text><text x="207" y="65">175 m</text><text x="5" y="90">八里</text><text x="175" y="90">P130</text><text x="240" y="90">淡水</text></g></svg>
+<h2>幾何與等效斷面</h2><div class="hint">＊ 為必填欄位。若無偏載，請明填 0。</div>
+<label class="field">兩主梁間距<input required id="w" type="number" min="20" max="50" value="36" step="any"><small>m</small></label>
+<label class="field">橋面以上塔高<input required id="h" type="number" min="115" max="195" value="160" step="any"><small>m</small></label>
+<label class="field">單組等效索面積<input required id="a" type="number" min=".02" max=".12" value="0.055" step="any"><small>m²</small></label>
+<h2>垂直附加荷載</h2>
+<label class="field">雙梁總線載<input required id="q" type="number" min="1" max="400" value="40" step="any"><small>kN/m</small></label>
+<label class="field">橫向偏載率<input required id="e" type="number" min="-75" max="75" value="0" step="any"><small>%</small></label>
+<p class="hint" id="split"></p>
+<div class="row"><button id="reset">還原預設</button><button id="build">重建模型</button></div>
+<button id="sendManual" class="full" title="將已更新的橋梁複製到手動建模，舊模型可用復原取回">複製到手動建模</button><details><summary>建模假設與限制</summary><p>以公開跨徑及塔處無垂直支座為依據。其餘幾何、EI、索面積與荷載均為示範假設，只取 625 m。40 組受拉索不對應實橋逐根索號。</p><p>兩端限制 Z，塔下固接。塔位橋面限制 X、Y 至地，未連到塔柱。忽略預拉、自重、垂度、施工、地震及大變形。鬆弛只描述本模型。</p><p>以參數產生幾何，從 81 組合成算例中，依間距、塔高、索面積、偏載率找出最接近的 5 例，依多數決建議起始分段。逐級對半細分受載梁，核對峰值位移、梁端正應力、索力、全構件正應力和鬆弛集合。</p></details>
+</section>
+<section hidden id="manual">
+<h1 id="modelTitle">手動建模</h1>
+<div id="fieldStudy" hidden>
+  <strong id="focusQuestion"></strong>
+  <div class="pairtabs"><button id="pickA"></button><button id="pickB"></button></div>
+  <div class="mut" id="studyHint"></div>
+  <button id="compare" class="full">重算兩組原題　A ↔ B</button>
+  <div id="pairedResults" hidden aria-live="polite"></div>
+</div><div id="reference" class="reference" hidden></div>
+<div class="row"><button id="blank">空白</button><button id="portal">空間剛架</button><button id="cant">懸臂梁</button></div>
+<p class="hint">點選節點或構件編輯，修改後請按更新。Z 軸向上，節點力採全域軸。＊ 必填，無載重請填 0。</p>
+<div class="row"><button id="undo">↶ 復原</button><button id="discard">取消編輯</button><button id="remove" class="danger">刪除選取</button></div>
+<h2>節點與支承<button class="tiny" id="origin" title="將座標和節點力悉數設為零">原點與零載重</button></h2>
+<select class="full" id="node" aria-label="選擇節點"></select>
+<div class="row" id="coords"></div>
+<label class="support">支承<select required class="full" id="fix" aria-label="支承條件"><option value="free">自由</option><option value="base">固定 ‧ 六自由度</option><option value="pin">鉸支承 ‧ XYZ</option><option value="pinRx">鉸支承限制扭轉 ‧ XYZ、RX</option><option value="z">滾支承 ‧ Z</option><option value="xy">限制 X、Y</option><option value="yz">限制 Y、Z</option><option value="y">限制 Y</option></select></label>
+<div class="row" id="forces"></div>
+<div class="row"><button id="newNode">＋ 新增節點</button><button id="editNode">更新節點</button></div>
+<h2>連接構件</h2><button id="linkMode" class="full">在圖上依序選兩個節點</button><select id="member" class="full" aria-label="選擇母構件"></select>
+<div class="row"><label>起點<select id="from"></select></label><label>終點<select id="to"></select></label></div>
+<div class="row"><label>斷面<select id="type"></select></label><label>線載 ↓ kN/m<input required type="number" id="udl" min="-100000" max="100000" value="0" step="any"></label></div>
+<p id="sectionHint" class="hint"></p><div class="row"><button id="newBar">＋ 新增構件</button><button id="editBar">更新構件</button></div>
+<details id="prop"><summary>編輯共用斷面</summary><p>變更套用至相同斷面的所有構件。y、z 為局部軸。軸桿及受拉索僅採用 E 與 A。</p><label>共用斷面<select class="full" id="secType"></select></label><div id="sec"></div><button class="full" id="apply">套用斷面</button></details>
+</section>
+<div id="inspect" hidden></div></div>
+<div class="actions"><div class="settings">
+ <label>起始分段<select id="start"><option value="auto">自動建議</option><option value="1">1 段</option><option value="2">2 段</option><option value="4">4 段</option><option value="8">8 段</option><option value="16">16 段</option><option value="32">32 段</option><option value="64">64 段</option></select></label>
+ <label>彎矩測點<select id="probe"></select></label>
+ </div><div id="status" role="status"></div><button class="main" id="run">自動建模與分析　→</button><p class="note">線性靜力試算　·　不含承載能力判定</p></div>
+</aside>
+<article><div class="notice" id="notice">簡化梁／索模型，非實橋驗算</div>
+<div class="toolbar"><select id="view" aria-label="顯示內容"><option value="model">結構模型</option><option value="stress" disabled>正應力 |σ|</option><option value="disp" disabled>總位移</option><option value="cable" disabled>索拉力</option></select>
+<label><input type="checkbox" id="mesh">網格</label><label><input type="checkbox" id="loads">荷載</label><label><input type="checkbox" id="supports" checked>支承</label>
+<div id="deform" hidden><label for="factor">變形 ×</label><input required id="factor" type="number" min="0" max="5000" value="0" step="any"><span id="factorHint"></span></div><div class="sp"></div><button id="png">存圖</button></div>
+<div class="scene"><canvas id="cv" aria-label="可旋轉結構模型"></canvas><div class="title"><b id="caption">淡江大橋 · 主跨與背跨</b><small id="count"></small></div>
+<div class="views"><button id="iso">軸測</button><button id="front">正視</button><button id="top">俯視</button><button id="fit">全景</button><button id="locate" disabled title="選取節點或構件後放大定位">定位</button></div><div id="tip" hidden></div><div id="legend"></div></div>
+<div class="foot"><span id="pick">點選構件查看數值</span><span class="sp"></span><span class="mut">拖曳旋轉　Shift 拖曳平移　滾輪縮放</span><button id="minus" aria-label="縮小">−</button><button id="plus" aria-label="放大">＋</button></div>
+<section class="result" id="result" aria-label="計算與驗證結果"></section>
+</article></main></body></html>
